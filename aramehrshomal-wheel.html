@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>چرخ شانس آرامه‌ر شمال</title>
+<style>
+:root{--bg:#fdf3f5;--card:#fff;--text:#3a2230;--muted:#8a7280;--accent:#d6457a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1219;--card:#2a1b25;--text:#f6e8ef;--muted:#b69aa9}}
+:root[data-theme="dark"]{--bg:#1c1219;--card:#2a1b25;--text:#f6e8ef;--muted:#b69aa9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px 16px;text-align:center}
+h1{margin:0;font-size:24px}
+p{margin:0;color:var(--muted);font-size:14px}
+#box{position:relative;width:min(88vw,340px);aspect-ratio:1}
+canvas{width:100%;height:100%;display:block;transition:transform 4.5s cubic-bezier(.12,.7,.1,1)}
+#pin{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:28px solid var(--accent);filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));z-index:2}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:13px 40px;background:var(--accent);color:#fff;font-size:18px;cursor:pointer}
+button:disabled{opacity:.5}
+.btn{display:block;text-decoration:none;font-weight:700;border-radius:14px;padding:12px;background:var(--card);color:var(--accent);border:2px solid var(--accent)}
+input{font:inherit;padding:12px;border-radius:14px;border:2px solid var(--muted);background:var(--card);color:var(--text);text-align:center;width:100%}
+#res{display:none;background:var(--card);border-radius:16px;padding:16px 20px;width:min(100%,340px);box-shadow:0 4px 18px rgba(0,0,0,.1)}
+#res b{font-size:20px;color:var(--accent)}
+#code{display:inline-block;padding:6px 14px;border:2px dashed var(--accent);border-radius:10px;font-weight:700;letter-spacing:1px;direction:ltr}
+</style>
+</head>
+<body>
+<h1>🎁 چرخ شانس آرامه‌ر شمال</h1>
+<p>چرخ رو بچرخون و کد تخفیف بگیر!</p>
+<div id="box"><div id="pin"></div><canvas id="c" width="680" height="680"></canvas></div>
+<div id="gate" style="width:min(100%,340px);display:flex;flex-direction:column;gap:10px">
+<a id="fol" class="btn" href="https://instagram.com/aramehrshomal" target="_blank" rel="noopener">۱) فالو کردن ما در اینستاگرام</a>
+<input id="ig" placeholder="۲) آیدی اینستاگرام شما (مثلاً @ali)" dir="ltr" autocomplete="off">
+</div>
+<button id="spin">بچرخون</button>
+<div id="res"><div id="ttl">تبریک! 🎉</div><b id="prize"></b><p id="cond" style="margin-top:8px"></p><div id="row" style="display:none;align-items:center;justify-content:center;gap:8px;margin-top:10px"><span id="code"></span><button id="cp" style="padding:8px 16px;font-size:14px;border-radius:10px">کپی</button></div><p style="margin-top:8px" id="hint"></p></div>
+<script>
+// جایزه‌ها: برچسب، رنگ، کد، وزن (شانس). از اینجا می‌تونی تغییرشون بدی.
+const P=[
+{t:'۵٪ تخفیف',s:'۵٪ تخفیف',c:'#d6457a',code:'ARAM5',w:30},
+{t:'۵۰ هزار تومان تخفیف',s:'۵۰ هزار',c:'#f08a5d',code:'ARAM50K',w:20},
+{t:'۱۰۰ هزار تومان تخفیف',s:'۱۰۰ هزار',c:'#9b6bc9',code:'ARAM100K',w:10},
+{t:'پوچ',s:'پوچ',c:'#a58a99',code:'',w:25},
+{t:'تلاش دوباره',s:'تلاش دوباره',c:'#6a8fd8',code:'',retry:true,w:15}];
+const cv=document.getElementById('c'),x=cv.getContext('2d'),N=P.length,S=680,R=S/2,A=2*Math.PI/N;
+function draw(){
+  P.forEach((p,i)=>{
+    x.beginPath();x.moveTo(R,R);x.arc(R,R,R-6,i*A-Math.PI/2-A/2,(i+1)*A-Math.PI/2-A/2);x.closePath();
+    x.fillStyle=p.c;x.fill();x.strokeStyle='#fff';x.lineWidth=4;x.stroke();
+    x.save();x.translate(R,R);x.rotate(i*A);x.textAlign='right';x.fillStyle='#fff';x.font='bold 30px Tahoma,sans-serif';
+    x.translate(0,0);x.rotate(-Math.PI/2);x.fillText(p.s||p.t,R-36,10);x.restore();
+  });
+  x.beginPath();x.arc(R,R,38,0,7);x.fillStyle='#fff';x.fill();x.strokeStyle='#d6457a';x.lineWidth=6;x.stroke();
+}
+draw();
+let rot=0,busy=false;
+function pick(){let s=P.reduce((a,p)=>a+p.w,0),r=Math.random()*s;for(let i=0;i<N;i++){r-=P[i].w;if(r<0)return i}return 0}
+let followed=false;
+function load(){try{return JSON.parse(localStorage.getItem('aram_spin')||'null')}catch(e){return null}}
+function save(r){try{localStorage.setItem('aram_spin',JSON.stringify(r))}catch(e){}}
+const spinBtn=document.getElementById('spin'),igIn=document.getElementById('ig');
+function ready(){spinBtn.disabled=busy||!(followed&&igIn.value.trim().replace('@','').length>=3)}
+document.getElementById('fol').onclick=()=>{followed=true;ready()};
+igIn.oninput=ready;
+function showRes(r){
+  document.getElementById('gate').style.display='none';spinBtn.style.display='none';
+  document.getElementById('ttl').textContent=r.code?'تبریک! 🎉':'این بار شانس نیومد 😅';
+  document.getElementById('prize').textContent=r.t;
+  const cond={ARAM5:'برای خریدهای بالای ۵۰۰ هزار تومان',ARAM50K:'برای خریدهای بالای ۴۹۹ هزار تومان',ARAM100K:'برای خریدهای بالای ۸۰۰ هزار تومان'}[r.code.split('-')[0]]||'';
+  const row=document.getElementById('row'),cn=document.getElementById('cond'),h=document.getElementById('hint');
+  h.style.display='block';
+  if(r.code){cn.textContent='این تخفیف '+cond+' فعاله 🎁';row.style.display='flex';document.getElementById('code').textContent=r.code;h.textContent=''}
+  else{cn.textContent='';row.style.display='none';h.textContent='هر نفر فقط یک بار می‌تونه بچرخونه. ولی با خرید از ما می‌تونی بازم صرفه‌جویی کنی 💗'}
+  document.getElementById('cp').onclick=function(){const b=this,t=r.code;
+    const done=()=>{b.textContent='کپی شد ✓';setTimeout(()=>b.textContent='کپی',1800)};
+    function fb(){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove()}
+    try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}};
+  document.getElementById('res').style.display='block';
+}
+const prev=load();
+if(prev){showRes(prev)}else{spinBtn.disabled=true}
+document.getElementById('spin').onclick=function(){
+  if(busy||load())return;busy=true;this.disabled=true;
+  const ig=igIn.value.trim().replace('@','');
+  igIn.disabled=true;
+  document.getElementById('res').style.display='none';
+  const i=pick();
+  const target=360*6-(i*360/N)+(Math.random()-.5)*(360/N)*.6;
+  rot=Math.ceil(rot/360)*360+target;
+  cv.style.transform='rotate('+rot+'deg)';
+  setTimeout(()=>{
+    const p=P[i];
+    if(p.retry){busy=false;spinBtn.disabled=false;
+      document.getElementById('ttl').textContent='تلاش دوباره 🔁';document.getElementById('prize').textContent='یک بار دیگه بچرخون!';
+      document.getElementById('code').style.display='none';document.getElementById('hint').style.display='none';
+      document.getElementById('res').style.display='block';return}
+    const r={t:p.t,code:p.code?p.code+'-'+Math.floor(1000+Math.random()*9000):'',ig:ig};
+    save(r);busy=false;showRes(r);
+  },4700);
+};
+</script>
+</body>
+</html>
